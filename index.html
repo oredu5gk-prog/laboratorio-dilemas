@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Laboratorio: Dilemas para Trabajo Colaborativo (Individual)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --primary:#2e6ea9;
+      --accent:#6cc3a1;
+      --text:#1f2937;
+      --muted:#5b6470;
+      --warning:#eab308;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;height:100%}
+    .container{max-width:1000px;margin:0 auto;padding:20px}
+    h1{font-size:1.8rem;margin:0 0 12px}
+    .card{background:var(--card);border-radius:10px;padding:16px;box-shadow:0 2px 6px rgba(0,0,0,.05);border:1px solid #e5e7eb;margin-bottom:16px}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .col{flex:1 1 240px}
+    .dilema{font-size:1.05rem;font-weight:600;margin-bottom:8px}
+    .opciones{display:flex;flex-direction:column;gap:8px}
+    .opcion{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;cursor:pointer}
+    .opcion input{accent-color:var(--primary)}
+    .opcion:hover{background:#f9fbfe}
+    .btn{padding:10px 14px;border-radius:8px;border:1px solid #1f6feb;background:#1f6feb;color:white;cursor:pointer}
+    .btn.secondary{background:#fff;border-color:#1f6feb;color:#1f6feb}
+    .btn.block{width:100%;text-align:center}
+    .muted{color:var(--muted);font-size:.95rem}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+    .summary{font-size:.95rem}
+    .tag{display:inline-block;background:#eef2ff;color:#3740a3;border-radius:999px;padding:4px 10px;font-size:.85rem}
+    .hidden{display:none}
+    @media (max-width: 700px){
+      .grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Laboratorio: Dilemas para Trabajo Colaborativo (Individual)</h1>
+
+    <!-- Sección de entrada de participante -->
+    <div class="card" id="entradaParticipante">
+      <div class="row" style="align-items:center;justify-content:space-between;">
+        <div>
+          <strong>Participante</strong>
+          <div class="muted" style="font-size:.92em">Ingresa tu nombre o alias para el ranking</div>
+        </div>
+        <div class="row" style="gap:8px">
+          <input type="text" id="nombreParticipante" placeholder="Tu nombre o alias" style="padding:8px;border-radius:6px;border:1px solid #e5e7eb" />
+          <button class="btn" id="iniciarBtn">Iniciar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instrucciones -->
+    <div class="card" id="instrucciones" style="display:block">
+      <p>Bienvenido/a. En este ejercicio trabajarás de forma individual para debatir y decidir soluciones ante dilemas éticos o prácticos. En cada una de las 5 rondas verás un dilema y varias opciones. Tu tarea es votar por la opción que consideres más adecuada y, si lo deseas, escribir una breve justificación. Al final, habrá un ranking de todos los participantes.</p>
+      <p><strong>Cómo jugar:</strong></p>
+      <ol class="muted">
+        <li>Introduce tu nombre o alias y haz clic en Iniciar.</li>
+        <li>Lee cada dilema y elige una opción. Opcionalmente escribe una breve justificación para tu elección.</li>
+        <li>Se irán registrando tus votos y se sumarán puntos según la opción seleccionada.</li>
+        <li>Al finalizar las 5 rondas, verás un ranking final.</li>
+      </ol>
+    </div>
+
+    <!-- Panel de juego (5 rondas) -->
+    <div class="card hidden" id="panelJuego">
+      <div class="row" style="align-items:center;justify-content:space-between;">
+        <div>
+          <strong>Ronda <span id="roundNum">1</span> / 5</strong>
+        </div>
+        <div class="summary">
+          Puntos totales: <span id="puntosTotales" class="tag" title="Puntos totales">0</span>
+        </div>
+      </div>
+
+      <div class="grid" id="dilemasGrid"></div>
+
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="cerrarRonda" disabled>Cerrar ronda</button>
+        <button class="btn secondary" id="verResultados" style="margin-left:auto" disabled>Ver resultados de ronda</button>
+      </div>
+    </div>
+
+    <!-- Resultados finales -->
+    <div class="card hidden" id="resultsFinal">
+      <h2>Resultados finales</h2>
+      <div id="ranking" class="grid"></div>
+      <div style="margin-top:8px">
+        <button class="btn" id="reiniciar">Reiniciar juego</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Configuración
+    const dilemas = [
+      {
+        id: 1,
+        enunciado: "Un compañero llega tarde a una entrega importante y el equipo depende de esa entrega. ¿Qué hacer?",
+        opciones: [
+          {id: "a", texto: "Repetir la entrega sin retrasos, priorizando calidad, aunque eso retrase al equipo.", valor: 2},
+          {id: "b", texto: "Modificar el alcance para cumplir a tiempo.", valor: 1},
+          {id: "c", texto: "Informar al profesor que hubo un retraso y proponer una solución conjunta.", valor: 3},
+        ],
+        retro: "La opción más ética busca transparencia y propone una solución colaborativa."
+      },
+      {
+        id: 2,
+        enunciado: "¿Qué hacer si hay conflicto de ideas entre dos subequipos sobre la mejor solución?",
+        opciones: [
+          {id: "a", texto: "Imponer la decisión de un líder sin discusión.", valor: 0},
+          {id: "b", texto: "Facilitar una sesión de mediación y votación democrática.", valor: 3},
+          {id: "c", texto: "Ignorar el conflicto y avanzar con la opción más fácil.", valor: 1},
+        ],
+        retro: "La mediación y la votación democrática fomenta participación y equidad."
+      },
+      {
+        id: 3,
+        enunciado: "Si un miembro no participa, ¿cómo mantener la colaboración sin castigar al grupo?",
+        opciones: [
+          {id: "a", texto: "Asignarle tareas mínimas para que participe de forma forzada.", valor: 1},
+          {id: "b", texto: "Hablar con el equipo y redistribuir tareas para asegurar participación.", valor: 3},
+          {id: "c", texto: "Sugerir que el grupo avance sin esa persona.", valor: 0},
+        ],
+        retro: "Coordinar redistribución y comunicación abierta es clave."
+      },
+      {
+        id: 4,
+        enunciado: "Se detecta que una solución tiene sesgos de accesibilidad para personas con discapacidad.",
+        opciones: [
+          {id: "a", texto: "Mantener la solución y discutir luego.", valor: 1},
+          {id: "b", texto: "Analizar impactos y proponer mejoras de accesibilidad.", valor: 3},
+          {id: "c", texto: "Posponer el proyecto.", valor: 2},
+        ],
+        retro: "Considerar accesibilidad temprano mejora la calidad y la equidad."
+      },
+      {
+        id: 5,
+        enunciado: "Una solución propuesta podría favorecer a un grupo específico por desconocimiento de necesidades.",
+        opciones: [
+          {id: "a", texto: "Ignorar el sesgo y seguir adelante.", valor: 0},
+          {id: "b", texto: "Realizar una revisión rápida y proponer ajustes inclusivos.", valor: 3},
+          {id: "c", texto: "Solicitar opinión a un tercero externo (profesor/compañeros).", valor: 2},
+        ],
+        retro: "La revisión inclusiva mejora la calidad y equidad."
+      }
+    ];
+
+    // Estados
+    let rondaActual = 1;
+    const totalRondas = dilemas.length; // 5
+    const puntuacion = {}; // { "Participante": 0 }
+
+    const votos = {}; // { 1: { "Participante": {dilemaId, opcionId, justificacion} } }
+
+    // Participante
+    let nombreParticipante = "";
+    let iniciado = false;
+
+    // Utilidades
+    function initPuntuacion() {
+      puntuacion[nombreParticipante] = 0;
+    }
+
+    function crearDilemaCard(dilema) {
+      const card = document.createElement("div");
+      card.className = "card dilemaCard";
+      card.style.padding = "12px";
+      card.innerHTML = `
+        <div class="dilema" style="margin-bottom:6px">${dilema.enunciado}</div>
+        <div class="opciones" id="opciones-${dilema.id}">
+          <!-- opciones -->
+        </div>
+        <textarea placeholder="Justificación (opcional)" class="justificacion" id="just-${dilema.id}" rows="2" style="width:100%;margin-top:6px;border:1px solid #e5e7eb;border-radius:6px;padding:8px; display:none"></textarea>
+        <div class="muted" style="margin-top:6px" id="info-${dilema.id}"></div>
+      `;
+      const cont = card.querySelector("#opciones-" + dilema.id);
+      dilema.opciones.forEach(op => {
+        const row = document.createElement("div");
+        row.className = "opcion";
+        row.innerHTML = `
+          <input type="radio" name="op-${dilema.id}" value="${op.id}" id="d${dilema.id}-op${op.id}">
+          <label for="d${dilema.id}-op${op.id}" style="flex:1">${op.texto} <span class="muted" style="font-size:.9em">[valor ${op.valor}]</span></label>
+        `;
+        cont.appendChild(row);
+      });
+      // botón justificar
+      const btnJust = document.createElement("button");
+      btnJust.className = "btn secondary";
+      btnJust.textContent = "Escribir justificación del participante";
+      btnJust.style.marginTop = "6px";
+      btnJust.onclick = () => {
+        const area = document.getElementById("just-" + dilema.id);
+        area.style.display = area.style.display === "none" ? "block" : "none";
+      };
+      cont.parentElement.appendChild(btnJust);
+
+      return card;
+    }
+
+    function renderDilemas() {
+      const grid = document.getElementById("dilemasGrid");
+      grid.innerHTML = "";
+      dilemas.forEach(d => {
+        grid.appendChild(crearDilemaCard(d));
+      });
+    }
+
+    function iniciarParticipante() {
+      const nameInput = document.getElementById("nombreParticipante");
+      const name = (nameInput.value || "").trim();
+      if (!name) {
+        alert("Por favor ingresa tu nombre o alias para continuar.");
+        return;
+      }
+      nombreParticipante = name;
+      iniciado = true;
+      initPuntuacion();
+      // ocultar entrada y mostrar panel de juego
+      document.getElementById("entradaParticipante").style.display = "none";
+      document.getElementById("instrucciones").style.display = "none";
+      document.getElementById("panelJuego").style.display = "block";
+      document.getElementById("roundNum").textContent = String(rondaActual);
+      document.getElementById("puntosTotales").textContent = "0";
+      renderDilemas();
+      // activar votación
+      activarVotacion(true);
+    }
+
+    // Gestión de la votación por ronda
+    function activarVotacion(activo) {
+      document.getElementById("cerrarRonda").disabled = !activo;
+      document.getElementById("verResultados").disabled = true;
+      const radios = document.querySelectorAll("input[type=radio]");
+      radios.forEach(r => r.disabled = !activo);
+    }
+
+    function leerVotosRonda() {
+      // recolectar la opción elegida para cada dilema
+      const votosRonda = {};
+      dilemas.forEach(d => {
+        const sel = document.querySelector(`input[name="op-${d.id}"]:checked`);
+        if (sel) votosRonda[d.id] = sel.value;
+      });
+      return votosRonda;
+    }
+
+    function registrarVotoParticipante(dilemaId, opcionId, justificacion) {
+      if (!votos[rondaActual]) votos[rondaActual] = {};
+      votos[rondaActual][nombreParticipante] = { dilemaId, opcionId, justificacion };
+    }
+
+    function calcularPuntuacionRonda() {
+      const votosR = votos[rondaActual] || {};
+      // para cada dilema votado, suma el valor de la opción elegida
+      for (const [_, voto] of Object.entries(votosR)) {
+        // cada entrada es de un único dilema para este participante en esta ronda
+        // buscar el dilema
+        const d = dilemas.find(x => x.id == voto.dilemaId);
+        if (!d) continue;
+        const opt = d.opciones.find(o => o.id === voto.opcionId);
+        if (!opt) continue;
+        puntuacion[nombreParticipante] += opt.valor;
+      }
+    }
+
+    function updatePuntajesTotales() {
+      const el = document.getElementById("puntosTotales");
+      el.textContent = String(puntuacion[nombreParticipante] ?? 0);
+    }
+
+    function cerrarRonda() {
+      calcularPuntuacionRonda();
+      updatePuntajesTotales();
+      document.getElementById("verResultados").disabled = false;
+      document.getElementById("cerrarRonda").disabled = true;
+      activarVotacion(false);
+      // preparar próxima ronda si aplica
+      if (rondaActual < totalRondas) {
+        // dejamos al usuario avanzar manualmente
+      } else {
+        // fin del juego
+        mostrarResultadosFinales();
+      }
+    }
+
+    function verResultadosRonda() {
+      // Mostrar un resumen simple de votos para la ronda actual
+      let html = `<div class="card" style="margin-top:8px"><h3>Resultados de la Ronda ${rondaActual}</h3><ul>`;
+      dilemas.forEach(d => {
+        const voto = votos[rondaActual] && votos[rondaActual][nombreParticipante];
+        // En este modo, mostramos el voto personal como verificación
+        // Para un resumen más avanzado, podrías almacenar votos por ronda por fecha
+        const sel = document.querySelector(`input[name="op-${d.id}"]:checked`);
+        const texto = sel ? d.opciones.find(o => o.id === sel.value)?.texto : "Sin votar";
+        html += `<li><strong>Dilema ${d.id}:</strong> ${texto} (opción ${sel?.value ?? "-"})</li>`;
+      });
+      html += `</ul></div>`;
+      // Insertar en la página
+      const panel = document.createElement("div");
+      panel.innerHTML = html;
+      document.querySelector(".card#panelJuego").appendChild(panel);
+      document.getElementById("verResultados").disabled = true;
+    }
+
+    function mostrarResultadosFinales() {
+      document.getElementById("panelJuego").style.display = "none";
+      const rankingEl = document.getElementById("ranking");
+      rankingEl.innerHTML = "";
+      // Lista de un único participante; si hubiesen varias rondas, sumar sería suficiente
+      // Para generalidad, mostramos un ranking con un único registro si solo hay un participante
+      const div = document.createElement("div");
+      div.className = "card";
+      div.style.padding = "12px";
+      div.innerHTML = `<strong>${nombreParticipante}</strong><span class="tag" style="margin-left:8px">Puntos: ${puntuacion[nombreParticipante]}</span>`;
+      rankingEl.appendChild(div);
+
+      document.getElementById("resultsFinal").style.display = "block";
+    }
+
+    // Eventos
+    document.getElementById("iniciarBtn").addEventListener("click", iniciarParticipante);
+    document.getElementById("verResultados").addEventListener("click", verResultadosRonda);
+    document.getElementById("cerrarRonda").addEventListener("click", cerrarRonda);
+    document.getElementById("reiniciar").addEventListener("click", () => {
+      location.reload();
+    });
+
+    // Inicializamos
+    document.getElementById("panelJuego").style.display = "none";
+  </script>
+</body>
+</html>
